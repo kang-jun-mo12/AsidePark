@@ -1,6 +1,6 @@
 # 학습 데이터
 
-학습한 세 모듈의 학습 데이터를 [Release training-data-v1](https://github.com/kang-jun-mo12/dual-flow-parking/releases/tag/training-data-v1)에 올렸습니다. 저장소의 `weights/` 가중치는 아래 데이터와 아래 명령으로 학습한 것입니다. 데이터에는 벤치마크 장면(장애물 확장 벤치마크·무작위 경로 보행자 벤치마크의 배치)이 들어 있지 않습니다. 다만 목표 칸은 벤치마크와 겹칠 수 있습니다. 주차 궤적 생성기의 학습 데이터는 [model-factory](https://github.com/kang-jun-mo12/model-factory)에 있습니다.
+학습한 세 모듈의 학습 데이터를 [Release training-data-v1](https://github.com/kang-jun-mo12/AsidePark/releases/tag/training-data-v1)에 올렸습니다. 저장소의 `weights/` 가중치는 아래 데이터와 아래 명령으로 학습한 것입니다. 데이터에는 벤치마크 장면(장애물 확장 벤치마크·무작위 경로 보행자 벤치마크의 배치)이 들어 있지 않습니다. 다만 목표 칸은 벤치마크와 겹칠 수 있습니다. 주차 궤적 생성기의 학습 데이터는 [model-factory](https://github.com/kang-jun-mo12/model-factory)에 있습니다.
 
 | 파일 | 모듈 | 가중치 | 크기 | 내용 |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@
 mkdir -p data/training && cd data/training
 for f in avoidance_motion_generator_rows.npz path_conflict_risk_predictor_rows.npz \
          bev_occupancy_motion_episodes_part1.tar bev_occupancy_motion_episodes_part2.tar SHA256SUMS; do
-  curl -L -O https://github.com/kang-jun-mo12/dual-flow-parking/releases/download/training-data-v1/$f
+  curl -L -O https://github.com/kang-jun-mo12/AsidePark/releases/download/training-data-v1/$f
 done
 sha256sum -c SHA256SUMS
 tar -xf bev_occupancy_motion_episodes_part1.tar && tar -xf bev_occupancy_motion_episodes_part2.tar
@@ -42,10 +42,12 @@ python -u structure_flow/bev_flow.py train ../train/flow ../data/training/avoida
 | `vector` | [N, 55] | 상태 벡터: 속도·조향·진행 방향, 목표 칸 위치, 통로 기준 위치, 직전 계획, 지난 1초의 자세, 직전 의도, 회피 시작 뒤 결정 수, 주차 궤적 생성기의 거부 여부 |
 | `intent` | [N] | 전문가의 회피 의도 (`intents`의 순서: stage, wait, forward_left, forward_right, back_left, back_right, back_away, forward_away) |
 | `actions`, `gears` | [N, 4, 2], [N, 4] | 전문가의 0.8 s 동작 묶음 (0.2 s × 4) |
-| `trajectory`, `trajectory_mask` | [N, 15, 3], [N, 15] | 전문가가 앞으로 지나갈 자세 |
+| `trajectory`, `trajectory_mask` | [N, 15, 3], [N, 15] | 앞으로 3초의 궤적을 넣는 자리. 이 데이터에서는 모두 0으로 비어 있습니다(표 아래 설명) |
 | `change` | [N] | 이 단계에서 의도가 바뀌었는지 |
 | `episode`, `frame`, `t` | [N] | 에피소드 번호(`episodes`의 순서), 프레임, 시각 |
 | `episodes` | JSON | 에피소드마다 `slot`, `case`, `flip`, `weather`, `dagger_round`, `rows` |
+
+학습 코드(`bev_flow.py`)에는 앞으로 3초의 궤적과 그 궤적이 지나는 영역을 맞히는 보조 손실이 있습니다. 이 데이터에는 그 정답이 없으므로 궤적 손실은 항상 0이고, 영역 손실의 정답도 항상 빈 지도입니다. 따라서 공개 가중치는 Flow 매칭, 기어, 회피 의도의 세 손실로 학습한 모델로 보면 됩니다.
 
 ## 경로 충돌 위험 예측기
 
